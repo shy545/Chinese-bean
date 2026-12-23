@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>二模豆豆大冒險：國文科錯題檢討</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+    :root {
+      --bg-deep: #0b1026;
+      --bg-card: #121a3a;
+      --bg-panel: #19244d;
+      --accent-gold: #ffd43b;
+      --accent-blue: #4dabf7;
+      --accent-green: #51cf66;
+      --accent-purple: #7950f2;
+      --border-soft: rgba(116, 143, 252, 0.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Noto Sans TC', sans-serif;
+      background: radial-gradient(circle at top, #18224a 0%, #0b1026 60%, #060917 100%);
+      color: #f1f5f9;
+      min-height: 100vh;
+    }
+    /* 頂部精簡記分條 */
+    .score-bar {
+      background: rgba(18, 26, 58, 0.9);
+      border: 1.5px solid var(--border-soft);
+      backdrop-filter: blur(8px);
+    }
+    /* 題號大圓圈網格 */
+    .q-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 112px;
+      margin: 0 auto;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 30%, #24336b 0%, #162044 70%, #101733 100%);
+      border: 3px solid #3b5096;
+      color: #f8fafc;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: all 0.18s ease;
+      cursor: pointer;
+      padding: 8px;
+    }
+    .q-btn:hover {
+      transform: translateY(-3px) scale(1.04);
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 18px rgba(255, 212, 59, 0.35);
+    }
+    .q-btn.done {
+      background: radial-gradient(circle at 35% 30%, #66500a 0%, #3d2f06 70%, #261d04 100%);
+      border-color: var(--accent-gold);
+      color: #fff3bf;
+      box-shadow: 0 0 18px rgba(255, 212, 59, 0.38);
+    }
+    .q-btn.done::after {
+      content: '✓';
+      position: absolute;
+      top: 6px;
+      right: 10px;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--accent-gold);
+    }
+    .q-num {
+      font-size: 1.55rem;
+      font-weight: 900;
+      line-height: 1.05;
+    }
+    .q-topic {
+      font-size: 11px;
+      color: #c7d2fe;
+      margin-top: 3px;
+      max-width: 90%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .q-btn.done .q-topic { color: #ffe066; }
+
+    /* Modal 視窗 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 18, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 12px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 720px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #0d1430;
+      border: 2px solid #2b3c75;
+      border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .modal-header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #0d1430;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    /* 三步引導思考卡片 */
+    .guide-box {
+      background: #10193c;
+      border: 1.5px solid #263973;
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+    .guide-pill {
+      width: 100%;
+      text-align: left;
+      background: #182556;
+      border: 1px solid #30468c;
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: #f8fafc;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .guide-pill:hover { background: #20316e; }
+    /* 金色標準答案框 */
+    .ans-gold-box {
+      background: #0c122a;
+      border: 1.5px solid rgba(255, 212, 59, 0.55);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .ans-badge {
+      display: inline-block;
+      background: #ffd43b;
+      color: #111827;
+      font-weight: 900;
+      font-size: 0.95rem;
+      padding: 4px 14px;
+      border-radius: 9999px;
+      margin-bottom: 10px;
+    }
+    /* 老師補充藍紫框 */
+    .teacher-box {
+      background: rgba(121, 80, 242, 0.12);
+      border: 1.5px solid #5f3dc4;
+      border-radius: 14px;
+      padding: 14px 16px;
+      color: #e9d8fd;
+    }
+    /* 雙按鈕 */
+    .btn-done-main {
+      background: #ffd43b;
+      color: #111827;
+      font-weight: 800;
+      padding: 12px 18px;
+      border-radius: 14px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s;
+      box-shadow: 0 4px 14px rgba(255, 212, 59, 0.25);
+    }
+    .btn-done-main:hover { background: #ffe066; transform: translateY(-1px); }
+    .btn-done-main.completed {
+      background: #2f9e44;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(47, 158, 68, 0.3);
+    }
+    .btn-practice-main {
+      background: #131f47;
+      color: #e2e8f0;
+      font-weight: 700;
+      padding: 12px 18px;
+      border-radius: 14px;
+      border: 1.5px solid #4c6ef5;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-practice-main:hover { background: #1d2d66; border-color: #748ffc; }
+    .tab-btn {
+      padding: 8px 16px;
+      border-radius: 9999px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      border: 1.5px solid #2b3c75;
+      background: #121a3a;
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: #ffd43b;
+      color: #111827;
+      border-color: #ffd43b;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5">
+  <div class="max-w-5xl mx-auto">
+    <!-- 標題與頂部精簡計分板 -->
+    <header class="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-black tracking-wide text-yellow-300 flex items-center gap-2">
+          <span>👾</span> 二模豆豆大冒險
+        </h1>
+        <p class="text-xs text-slate-300 mt-0.5">115學年度國中教育會考模擬測驗・國文科錯題檢討</p>
+      </div>
+      <div class="score-bar rounded-2xl px-3.5 py-2 flex flex-wrap items-center gap-3 text-sm">
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-300">已訂正</span>
+          <span id="stat-done" class="font-bold text-yellow-300 text-base">0</span>
+          <span class="text-slate-400">題</span>
+        </div>
+        <span class="text-slate-600">|</span>
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-300">類題組</span>
+          <span id="stat-groups" class="font-bold text-sky-300 text-base">0</span>
+          <span class="text-slate-400">組</span>
+        </div>
+        <span class="text-slate-600">|</span>
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-300">總分</span>
+          <span id="stat-score" class="font-black text-emerald-300 text-base">0</span>
+          <span class="text-slate-400">分</span>
+        </div>
+        <button id="btn-open-settle" class="ml-1 px-3 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition cursor-pointer">
+          成績結算
+        </button>
+      </div>
+    </header>
+
+    <!-- 計分規則提醒 -->
+    <div class="mb-4 rounded-xl bg-slate-900/70 border border-slate-700/70 px-3.5 py-2 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
+      <span>🎯 計分規則：訂正滿 <strong class="text-yellow-300">4 題 = 60 分</strong>（達標解鎖第二關）；每多訂正 1 題 <strong class="text-yellow-300">+5 分</strong>；每完成 1 組 3 題類題 <strong class="text-sky-300">+5 分</strong>。</span>
+      <span id="unlock-badge" class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 font-bold">還差 4 題解鎖類題</span>
+    </div>
+
+    <!-- 分頁切換 -->
+    <div class="mb-4 flex items-center gap-2">
+      <button id="tab-stage1" class="tab-btn active">第一關：錯題訂正（1～42 題）</button>
+      <button id="tab-stage2" class="tab-btn">第二關：主題類題演練</button>
+    </div>
+
+    <!-- 第一關：42 題大圓圈網格 -->
+    <section id="view-stage1">
+      <div id="question-grid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-3 sm:gap-4 justify-items-center"></div>
+    </section>
+
+    <!-- 第二關：類題演練區 -->
+    <section id="view-stage2" class="hidden">
+      <div id="practice-locked" class="rounded-2xl bg-slate-900/80 border border-slate-700 p-8 text-center">
+        <div class="text-3xl mb-2">🔒</div>
+        <h2 class="text-lg font-bold text-yellow-300 mb-1">尚未解鎖第二關類題演練</h2>
+        <p class="text-sm text-slate-300">請先在第一關完成至少 <strong>4 題錯題訂正（達標 60 分）</strong>，即可開啟專屬主題類題！</p>
+      </div>
+      <div id="practice-content" class="hidden">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="prac-title" class="text-base font-bold text-sky-300">請選擇題號開始練習</span>
+            <span id="prac-status" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300"></span>
+          </div>
+          <button id="btn-back-stage1" class="text-xs px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
+            ← 返回第一關選題
+          </button>
+        </div>
+        <div id="prac-list" class="space-y-4"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 解析彈出視窗 -->
+  <div id="q-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span id="m-title" class="text-lg font-black text-yellow-300">第 1 題</span>
+          <span id="m-topic" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-900/80 border border-indigo-500/50 text-indigo-200">主題</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-toggle-ans" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 cursor-pointer">
+            隱藏答案
+          </button>
+          <button id="btn-close-q" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4">
+        <!-- 三步引導思考 -->
+        <div class="guide-box space-y-2.5">
+          <div class="text-sm font-bold text-sky-300 mb-1">三步引導思考（一步一步看，幫助自己找出盲點）</div>
+          <button type="button" class="guide-pill" data-step="1">
+            <strong class="text-yellow-300">提示 1：</strong><span id="m-s1"></span>
+          </button>
+          <button type="button" class="guide-pill" data-step="2">
+            <strong class="text-yellow-300">提示 2：</strong><span id="m-s2"></span>
+          </button>
+          <button type="button" class="guide-pill" data-step="3">
+            <strong class="text-yellow-300">提示 3：</strong><span id="m-s3"></span>
+          </button>
+        </div>
+
+        <!-- 金色標準答案框 -->
+        <div id="ans-section" class="ans-gold-box">
+          <div id="m-ans" class="ans-badge">標準答案：A</div>
+          <div id="m-key" class="text-sm text-slate-100 mb-2.5 leading-relaxed"></div>
+          <div id="m-opts" class="space-y-1.5 text-sm text-slate-200 leading-relaxed"></div>
+        </div>
+
+        <!-- 老師補充框 -->
+        <div class="teacher-box">
+          <div class="text-xs font-black text-purple-300 mb-1">老師補充</div>
+          <div id="m-teacher" class="text-sm leading-relaxed whitespace-pre-line"></div>
+        </div>
+
+        <!-- 原文／選項白話翻譯（若有） -->
+        <div id="m-trans-wrap" class="hidden rounded-xl bg-slate-900/90 border border-slate-700 p-3.5">
+          <div class="text-xs font-bold text-emerald-300 mb-1">原文／選項白話翻譯</div>
+          <div id="m-trans" class="text-sm text-slate-200 leading-relaxed whitespace-pre-line"></div>
+        </div>
+
+        <!-- 觀念一行 -->
+        <div class="text-xs sm:text-sm text-slate-300">
+          觀念：<span id="m-concept" class="font-bold text-yellow-200"></span>
+        </div>
+
+        <!-- 底部雙按鈕 -->
+        <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+          <button id="btn-mark-done" class="btn-done-main flex-1">我已訂正並吃掉這顆豆子</button>
+          <button id="btn-go-practice" class="btn-practice-main flex-1">前往第二關練習這題類似題</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 成績結算 Modal -->
+  <div id="settle-modal" class="modal-overlay">
+    <div class="modal-card max-w-md">
+      <div class="modal-header">
+        <span class="text-base font-black text-yellow-300">📊 成績結算單</span>
+        <button id="btn-close-settle" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="text-center rounded-2xl bg-slate-900/90 border border-slate-700 p-4">
+          <div class="text-xs text-slate-400 mb-1">目前結算總分</div>
+          <div id="settle-total" class="text-3xl font-black text-emerald-300">0 分</div>
+          <div id="settle-badge" class="inline-block mt-2 px-3 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300">
+            加油！訂正滿 4 題即達標 60 分
+          </div>
+        </div>
+        <div class="rounded-xl bg-slate-900/70 border border-slate-700/80 p-3.5 text-sm space-y-2">
+          <div class="flex justify-between"><span class="text-slate-300">基礎訂正分（前 4 題）</span><span id="settle-base" class="font-bold text-yellow-300">0 分</span></div>
+          <div class="flex justify-between"><span class="text-slate-300">多訂正加分（第 5 題起 ×5）</span><span id="settle-extra" class="font-bold text-yellow-300">0 分</span></div>
+          <div class="flex justify-between"><span class="text-slate-300">類題組數加分（完成組 ×5）</span><span id="settle-prac" class="font-bold text-sky-300">0 分</span></div>
+        </div>
+        <div class="text-xs text-slate-300 space-y-1">
+          <div><strong>已訂正題號：</strong><span id="settle-done-list">尚未訂正</span></div>
+          <div><strong>已完成類題組：</strong><span id="settle-group-list">尚未完成</span></div>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button id="btn-reset-all" class="px-3 py-2 rounded-xl bg-rose-900/70 hover:bg-rose-800 text-rose-100 text-xs font-bold cursor-pointer">重新檢討</button>
+          <button id="btn-settle-ok" class="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold cursor-pointer">關閉</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+
+    // 狀態變數
+    const doneSet = new Set();
+    const answeredKeys = new Set();
+    const completedGroups = new Set();
+    let currentQId = 1;
+    let currentPracQId = null;
+    let ansVisible = true;
+
+    // 主題標籤 (1~42)
+    const TOPICS = {
+      1: '段落主旨', 2: '標題涵義', 3: '情節推論', 4: '形似字音', 5: '新聞標題', 6: '六書造字',
+      7: '稱謂用語', 8: '成語運用', 9: '一字多義', 10: '文言理解', 11: '文意填空', 12: '字形辨析',
+      13: '文言資訊', 14: '標點符號', 15: '雙則資料', 16: '文言人物', 17: '詞語運用', 18: '圖文對應',
+      19: '文言推論', 20: '圖表判讀', 21: '文言句義', 22: '古詩賞析', 23: '古詩比較', 24: '標題擬定',
+      25: '文章細節', 26: '文意判讀', 27: '細節涵義', 28: '寫作手法', 29: '心理推論', 30: '詞語填空',
+      31: '科普圖示', 32: '關係配對', 33: '科普推論', 34: '海報判讀', 35: '購票試算', 36: '新詩意象',
+      37: '新詩心志', 38: '文言原因', 39: '圖表比較', 40: '文言主語', 41: '文言解釋', 42: '文言細節'
+    };
+
+    // 完整 1~42 題資料（對照官方試題分析與備課筆記）
+    const QUESTIONS = [
+      {
+        id: 1, ans: 'C',
+        s1: '這篇短文在介紹「淺田家」拍全家福的什麼特色？',
+        s2: '找第二段「集思廣益安排場景」與第一段「事先安排的攝影日」。',
+        s3: '逐一比對四位家人的話，刪掉和原文相反的說法。',
+        key: '關鍵：他們事先協調休假、自行安排角色與場景，並用自拍定時拍攝。',
+        opts: [
+          ['A', false, '原文是「事先安排的攝影日」，並非臨時起意。'],
+          ['B', false, '原文寫「家庭全員協調休假」，表示全員都有參與。'],
+          ['C', true, '符合「集思廣益安排場景，從消防員、賽車手甚至大胃王比賽」。'],
+          ['D', false, '原文是「最後按下自拍定時按鈕」，並無僱用專業攝影師。']
+        ],
+        teacher: '閱讀理解題務必回原文找對應詞句，小心「臨時／全員／專業」等絕對或替換字眼。',
+        concept: '段落主旨與細節核對。'
+      },
+      {
+        id: 2, ans: 'B',
+        s1: '哪則新聞標題的解讀最貼近原本的意思？',
+        s2: '注意每則標題裡的關鍵詞：「少子化趨勢」「以租代買」「轉型」「銀髮經濟」。',
+        s3: '把「因果顛倒」或「過度推論」的選項刪掉。',
+        key: '關鍵：「房價高、年輕世代以租代買」就是反映買房負擔沉重而改為租屋。',
+        opts: [
+          ['A', false, '標題是「少子化趨勢迎來毛孩盛世」，是少子化帶動寵物市場，非因果顛倒。'],
+          ['B', true, '房價居高不下，年輕人選擇租屋代替買房，完全符合標題涵義。'],
+          ['C', false, '「轉型搶攻新藍海」代表另闢新市場，非單純硬碰硬扭轉獨霸地位。'],
+          ['D', false, '「帶動照護科技新商機」指科技輔具，非單指人力照護。']
+        ],
+        teacher: '新聞標題解讀常考「因果關係」與「藍海（未被開發的新市場）／紅海（競爭激烈的市場）」。',
+        concept: '標題涵義與詞語推論。'
+      },
+      {
+        id: 3, ans: 'B',
+        s1: '男孩為什麼要走遠路去市場？他當時的心情是什麼？',
+        s2: '圈出「想要逃跑」「壓得直不起腰」「徒然地擦拭羞愧淚水」。',
+        s3: '刪除原文沒提到的情節（例如父親責備、極力辯解）。',
+        key: '關鍵：男孩怕遇見熟人而感到自卑、難堪，寧願繞遠路避開。',
+        opts: [
+          ['A', false, '原文未提及父親責備男孩，也沒有男孩極力辯解的情節。'],
+          ['B', true, '符合「降低遇到同學的風險」「壓得直不起腰」「羞愧淚水」。'],
+          ['C', false, '原文明確寫男孩為了避開同學選擇「走遠路」，不是捷徑。'],
+          ['D', false, '原文未寫男孩在市場遭同儕訕笑。']
+        ],
+        teacher: '本作選自巴勒斯坦作家〈黑夜中的線索〉，讀故事要抓住人物「動作＋心理」的對應。',
+        concept: '情節推論與人物心境。'
+      },
+      {
+        id: 4, ans: 'A',
+        s1: '題目問哪一組形似字的讀音完全相同？',
+        s2: '注意每組引號裡的字是否只是部首不同、聲符相同。',
+        s3: '先把最確定的讀音標出來，一組只要有一個字不同就刪掉。',
+        key: '關鍵：「睥」睨／「裨」益皆讀ㄅㄧˋ。',
+        opts: [
+          ['A', true, '「睥」睨（ㄅㄧˋ）／「裨」益（ㄅㄧˋ），讀音相同。'],
+          ['B', false, '「躋」身（ㄐㄧ）／排「擠」（ㄐㄧˇ）。'],
+          ['C', false, '濫「竽」（ㄩˊ）／「芋」頭（ㄩˋ）。'],
+          ['D', false, '「黠」慧（ㄒㄧㄚˊ）／「詰」問（ㄐㄧㄝˊ）。']
+        ],
+        teacher: '記義辨音：「睥」睨是斜眼看人；「裨」益是好處、助益。',
+        concept: '形似字讀音辨析。'
+      },
+      {
+        id: 5, ans: 'A',
+        s1: '這段關於「銀宮戲院」的報導，核心想表達什麼？',
+        s2: '找關鍵句：「讓老建築的風華再現」「將戲院與服飾展場做了完美的結合」「在購物的當下，也能穿梭歷史之中」。',
+        s3: '刪掉只講一半或原文沒提到的選項（如建築師朝聖、企業跨足老屋）。',
+        key: '關鍵：老建築修復後結合現代商業，展現歷史與新生命的共融。',
+        opts: [
+          ['A', true, '精準點出老屋修復重生與歷史、商業結合的核心。'],
+          ['B', false, '文中未提及是「建築師朝聖之地」。'],
+          ['C', false, '文中強調老屋活化，並非介紹企業多角化經營。'],
+          ['D', false, '語氣偏貶抑「影視業沒落」，與原文讚美風華再現的基調不符。']
+        ],
+        teacher: '擬標題原則：要能涵蓋全文「主體（老屋）＋做法與結果（重生、歷史與商業共融）」。',
+        concept: '新聞標題擬定。'
+      },
+      {
+        id: 6, ans: 'A',
+        s1: '小篆「須」和後來加上「彡」的「鬚」，各自屬於六書的哪一種？',
+        s2: '看文中提示：「從頁從彡」是兩個符號合起來表達新意思；「須」表音、「彡」表毛髮。',
+        s3: '六書口訣：一字獨體看象形／指事；兩字合體看會意（皆表意）／形聲（一形一聲）。',
+        key: '關鍵：「須」是頁（頭）＋彡（毛）合起來表意＝會意；「鬚」是彡（形）＋須（聲）＝形聲。',
+        opts: [
+          ['A', true, '小篆「須」為會意；後加「彡」的「鬚」為形聲。'],
+          ['B', false, '「須」已是由頁、彡合成的會意字，非單純象形。'],
+          ['C', false, '同上，小篆「須」屬會意。'],
+          ['D', false, '指事是抽象符號加在象形上，「須」不符合。']
+        ],
+        teacher: '判斷六書順序：①看是否為獨體字（象形／指事）②若為合體字，看偏旁是否提供讀音（有則形聲，無則會意）。',
+        concept: '六書造字原則。'
+      },
+      {
+        id: 7, ans: 'D',
+        s1: '哪一組對話的「謙稱」與「敬稱」全部用對？',
+        s2: '記住鐵則：稱呼自己家人用謙詞（舍、家、小）；稱呼對方家人用敬詞（令、賢）。',
+        s3: '看到「令」配自己、「小／家／舍」配對方，立刻刪掉！',
+        key: '關鍵：稱自己兒子用「小犬」，問對方所在用「閣下」，謙敬完全正確。',
+        opts: [
+          ['A', false, '「令媛」用來稱對方的女兒，稱自己女兒應用「小女」。'],
+          ['B', false, '「令尊」是對方父親；對方說「先父」指已過世的父親，與「尚稱硬朗」矛盾。'],
+          ['C', false, '「賢昆仲」是稱對方的兄弟，自己與兒子不能用「賢昆仲」。'],
+          ['D', true, '「小犬」謙稱自己兒子；「閣下」敬稱對方，完全正確。']
+        ],
+        teacher: '常考稱謂：「令」＝對方、「家／舍」＝自己（家父、家母、舍弟、舍妹）、「先」＝已過世。',
+        concept: '應用文稱謂用語。'
+      },
+      {
+        id: 8, ans: 'B',
+        s1: '哪一個選項的成語使用完全正確？',
+        s2: '檢查成語的「褒貶色彩」與「適用對象」。',
+        s3: '先把意思明顯相反或對象錯置的成語劃掉。',
+        key: '關鍵：「兔死狗烹」比喻事成之後，曾出力的人反遭殺害或摒棄，完全符合句意。',
+        opts: [
+          ['A', false, '「劍拔弩張」形容形勢緊張或雙方爭執激烈，非脫穎而出。'],
+          ['B', true, '替公司打江山後竟被解僱，正是「兔死狗烹」。'],
+          ['C', false, '「興風作浪」指挑起事端，含貶義，不能用來讚美轉危為安的本事。'],
+          ['D', false, '「不脛而走」指消息快速傳播，非東西突然不見（應為不翼而飛）。']
+        ],
+        teacher: '「兔死狗烹」與「鳥盡弓藏」意思相近；「不翼而飛」才是指物品無故失蹤。',
+        concept: '成語運用與褒貶判斷。'
+      },
+      {
+        id: 9, ans: 'D',
+        s1: '「處其位而不履其事」的「履」字是什麼意思？',
+        s2: '用前後文代入法：「坐在這個位子上，卻不＿＿＿他的職務，國家就會大亂。」',
+        s3: '把四個選項的「履」分別解釋出來再比對。',
+        key: '關鍵：「履」在這裡是「實行、踐履」的意思，與「履」仁蹈義相同。',
+        opts: [
+          ['A', false, '削足適「履」：鞋子。'],
+          ['B', false, '步「履」如飛：腳步。'],
+          ['C', false, '如「履」平地：踩、踏。'],
+          ['D', true, '「履」仁蹈義：實行、實踐，與題幹「履其事」相同。']
+        ],
+        teacher: '一字多義解題法：先看詞性，再把白話動詞／名詞直接代入原句通不通順。',
+        concept: '一字多義辨析。',
+        trans: '「事君，軍旅不避難，朝廷不辭賤。處其位而不履其事，則亂也。」\n白話翻譯：侍奉國君，在軍旅中不逃避危難，在朝廷上不推辭卑賤的職務。如果居於某個職位卻不履行相應的職責，那麼政事就會大亂了。（出自《晏子春秋》）'
+      },
+      {
+        id: 10, ans: 'C',
+        s1: '題目問關於畫家「顧駿之」的繪畫敘述，哪一項正確？',
+        s2: '回原文找對應詞句：「不違前賢」「不操筆」「風雨炎熾之日」。',
+        s3: '刪掉原文沒提到的細節（如將蟬雀當作畫壇主流）。',
+        key: '關鍵：「風雨炎熾之時，故不操筆；天和氣爽之日，方乃染毫」說明他講究作畫時機與心境。',
+        opts: [
+          ['A', false, '原文說「不違前賢，精微謹細，有過往哲」，並非兩者都超越前人。'],
+          ['B', false, '他是「始變古則今」，開創新意境，非單純承襲古法。'],
+          ['C', true, '「屏除干擾，講究作畫時機與心境」完全符合登樓去梯、擇日染毫。'],
+          ['D', false, '文中未提及蟬雀成為當時「繪畫主流」。']
+        ],
+        teacher: '讀文言人物題：抓住「動作（登樓去梯）＋條件（天和氣爽）」，就能推論人物習性。',
+        concept: '文言文人物理解。',
+        trans: '「顧駿之，神韻氣力，不逮前賢；精微謹細，有過往哲。始變古則今……風雨炎熾之時，故不操筆；天和氣爽之日，方乃染毫。」\n白話翻譯：顧駿之在神韻氣力上不如前賢，但在細膩精微、嚴謹周密上超越了以前的賢者。他開始改變古代畫法，以當今繪畫為準則……風雨炎熱時不提筆，只在天氣和暖清爽的日子才作畫，作畫時登上高樓、撤去梯子，連妻子都很少見到他。（出自《歷代名畫記》）'
+      },
+      {
+        id: 11, ans: 'C',
+        s1: '畫線處要填入的句子，應該總結現代人長期依賴 AI 討拍會變成什麼樣子？',
+        s2: '抓前面關鍵詞：「溫柔」「討好型算法」「不費吹灰之力獲得解答」「精神與認知上嚴重退化」。',
+        s3: '刪掉焦點跑偏的選項（如低頭族、創作者、小船）。',
+        key: '關鍵：被演算法不斷寵溺、餵養，卻失去獨立思考與修正能力，正是「演算法餵養出的巨嬰」。',
+        opts: [
+          ['A', false, '「藍光吞噬」講的是視力與滑手機時間，非心理依賴。'],
+          ['B', false, '文中對象是一般使用者，不是「創作者」。'],
+          ['C', true, '精準呼應前文「被討好型算法寵壞、認知退化」的比喻。'],
+          ['D', false, '文中強調過度順從與單一答案，而非資訊迷航。']
+        ],
+        teacher: '文意填空題：一定要抓「前一句的比喻詞或評價詞」（例如：嚴重退化、餵養）。',
+        concept: '文意填空與主旨總結。'
+      },
+      {
+        id: 12, ans: 'A',
+        s1: '哪一個句子的用字完全正確，沒有錯別字？',
+        s2: '把四個選項的成語逐字念一遍並想它的本義。',
+        s3: '找出同音錯字（如：兢／競、鍾／終、飴／貽）。',
+        key: '關鍵：「怒不可遏」寫法完全正確，遏是阻止、抑制的意思。',
+        opts: [
+          ['A', true, '「怒不可遏」用字完全正確。'],
+          ['B', false, '「競競業業」應改為「兢兢業業」（小心謹慎）。'],
+          ['C', false, '「情有獨終」應改為「情有獨鍾」（情感特別專注）。'],
+          ['D', false, '「甘之如貽」應改為「甘之如飴」（像吃糖一樣甘甜）。']
+        ],
+        teacher: '形音義記憶法：「兢」是謹慎；「鍾」是聚集專注；「飴」是麥芽糖。',
+        concept: '字形辨析與改錯。'
+      },
+      {
+        id: 13, ans: 'B',
+        s1: '題目要找關於滇、蜀鹽井敘述「最不恰當」的一項。',
+        s2: '回原文找對應數字與關鍵字：「去河不遠者，多可造井取鹽」「上口一小盂覆之有餘」「深必十丈以外」。',
+        s3: '把三個原文有寫到的選項打勾，剩下的就是答案。',
+        key: '關鍵：原文說離河不遠的地方「多」可造井取鹽，不是「極稀少」。',
+        opts: [
+          ['A', false, '符合「遠離海濱，其鹹脈即蘊藏地中」。'],
+          ['B', true, '原文寫「多可造井取鹽」，並非極稀少（本題選不恰當）。'],
+          ['C', false, '「上口一小盂覆之有餘」表示碗蓋上去還有剩，井口比碗還小。'],
+          ['D', false, '「深必十丈以外乃得滷性，故造井功費甚難」相符。']
+        ],
+        teacher: '文言資訊題：把注釋裡的器物大小（「盂」接近今日的碗）與程度副詞（「多」）圈出來。',
+        concept: '文言資訊擷取。',
+        trans: '「凡滇、蜀兩省遠離海濱……凡蜀中石山去河不遠者，多可造井取鹽。鹽井周圓不過數寸，其上口一小盂覆之有餘，深必十丈以外乃得滷性。故造井功費甚難。」\n白話翻譯：雲南、四川兩省遠離海邊……四川石山中離河流不遠的地方，大多可以開鑿鹽井取鹽。鹽井周圍不過數寸，井口用一個小碗蓋住還有剩，必須挖十丈以上深才能取到鹽滷，因此開鑿鹽井的工程非常困難。（出自《天工開物・井鹽》）'
+      },
+      {
+        id: 14, ans: 'B',
+        s1: '觀察這段話有幾個完整的句子？中間哪裡在「並列」兩個層次？',
+        s2: '看「不應將它視為……而應視之為……」與「輕易蓋棺論定」後面的停頓。',
+        s3: '先決定「；」與「：」的位置，就能秒選正確答案。',
+        key: '關鍵：兩組並列分句之間用「；」，最後「提醒我們」引出下文用「：」。',
+        opts: [
+          ['A', false, '第一格語氣連貫，不需要用驚嘆號「！」。'],
+          ['B', true, '逗號承接、分號區隔並列句、句號結束前段、冒號總結引出下文。'],
+          ['C', false, '第四格引出「歷史的真正價值」，應使用冒號，非刪節號。'],
+          ['D', false, '「輕易蓋棺論定」後語意已完結，應使用句號「。」。']
+        ],
+        teacher: '【分號（；）判讀技巧】\n1. 層次對照：逗號（，）停頓最短 → 分號（；）隔開「結構相似、地位平等」的並列分句 → 句號（。）結束整句話。\n2. 判斷口訣：看到「句內已經有逗號，且前後兩半句在並列對比／舉例」時，中間就用「分號（；）」。\n3. 冒號（：）則用在「提醒我們」「例如」等需要引出下文說明的地方。',
+        concept: '標點符號綜合應用。'
+      },
+      {
+        id: 15, ans: 'C',
+        s1: '比較【資料一】與【資料二】，哪一位同學的發言最合理？',
+        s2: '抓兩則資料共同提到的風險：「資安風險」「個資外洩」。',
+        s3: '刪掉過度推論或與資料矛盾的說法（例如「暢行無阻不受限」）。',
+        key: '關鍵：兩則資料都點出使用行動支付時，必須強化資訊安全防護。',
+        opts: [
+          ['A', false, '資料一明確說「依賴設備與網路」，並非不受時空限制。'],
+          ['B', false, '資料二未提及「詐騙陷阱」，屬過度推論。'],
+          ['C', true, '兩則資料分別提醒「資安風險」與「個資外洩」，完全一致。'],
+          ['D', false, '資料一、二都同時提到便利／優惠與風險，並非弊大於利。']
+        ],
+        teacher: '雙文本比較題：優先找兩則資料的「交集」（共同提到的關鍵詞）。',
+        concept: '雙則資料閱讀比較。'
+      },
+      {
+        id: 16, ans: 'B',
+        s1: '這位楚人怎麼會以為拿樹葉遮住自己別人就看不見？',
+        s2: '看關鍵動作：讀《淮南》→學螳螂執葉自障→一直問妻子「汝見我不？」→妻子厭倦答「不見」→拿樹葉到市集偷東西。',
+        s3: '用一個成語概括這種「不知變通、照書硬套」的行為。',
+        key: '關鍵：楚人不知變通、機械化套用書本上的方法，正是「生搬硬套，愚不可及」。',
+        opts: [
+          ['A', false, '「實事求是」是指根據事實求得真相，與楚人相反。'],
+          ['B', true, '生搬硬套書中說法、愚蠢可笑，最符合楚人形象。'],
+          ['C', false, '文中未寫楚人窮途末路。'],
+          ['D', false, '他是真的想隱身去取物，並非自娛娛人。']
+        ],
+        teacher: '【備課筆記・解題關鍵字】\n• 給：音ㄉㄞˋ，欺騙。\n• 齎：音ㄐㄧ，拿、持。\n• 受辭：聽取他的供詞。\n• 注意：是「縣官大笑，放而不治」，不是楚人被官府抓還大笑。',
+        concept: '文言寓言與人物形象。',
+        trans: '【官方版語譯】\n楚國有個人家貧，讀《淮南子》，看到「螳螂趁著蟬沒注意時，用樹葉遮蔽自己可以隱身」，便到樹下仰頭採摘樹葉。螳螂用來遮蔽的樹葉掉到樹下，樹下原本有很多落葉，無法分辨哪一片，於是他掃了幾斗落葉帶回家，拿著葉子一片一片遮住自己，問妻子：「妳看得到我嗎？」妻子起初老實回答：「看得到。」經過一整天，妻子厭煩到無法忍受，只好騙他說：「看不見了。」這個人暗自得意，便帶著那片樹葉到市集上，當著別人的面直接拿別人的東西。差役於是把他抓起來送到官府，縣官聽取他的供詞後大笑一場，放了他沒有治罪。（出自邯鄲淳《笑林》）'
+      },
+      {
+        id: 17, ans: 'D',
+        s1: '哪一個引號中的詞語使用最恰當？',
+        s2: '檢查詞語的正負面語氣：「側目」是敬畏或怨怒、「歸咎」是責怪。',
+        s3: '把三個用錯褒貶或對象的詞劃掉。',
+        key: '關鍵：「扞格」指互相牴觸、格格不入，用來形容現實與虛擬的落差完全正確。',
+        opts: [
+          ['A', false, '「側目」指斜眼看人，含畏懼或怨怒，非吸引目光（應為矚目）。'],
+          ['B', false, '「歸咎」指把過失推給某人，屬負面，應改為「歸功」。'],
+          ['C', false, '「效尤」指仿效他人的壞行為，屬貶義，應改為「效法」。'],
+          ['D', true, '「扞格」指彼此不合、牴觸，符合句意。']
+        ],
+        teacher: '常考褒貶易錯詞：效尤（壞）、歸咎（壞）、側目（斜眼看、不滿或畏懼）。',
+        concept: '詞語運用與褒貶辨析。'
+      },
+      {
+        id: 18, ans: 'C',
+        s1: '依照文字描述，把「槍、鞭、槊、戟」對應到甲、乙、丙、丁四張圖。',
+        s2: '抓最顯眼的外觀特徵：「槊」有圓錐頭裝鐵釘（狼牙）；「戟」有月牙形利刃；「鞭」有竹節狀。',
+        s3: '先找出最確定的乙（戟）和丙（槊），就能直接選出答案。',
+        key: '關鍵：甲＝槍（長柄尖刀）、乙＝戟（月牙利刃）、丙＝槊（狼牙頭）、丁＝鞭（竹節狀）。',
+        opts: [
+          ['A', false, '順序不符。'],
+          ['B', false, '順序不符。'],
+          ['C', true, '甲槍、乙戟、丙槊、丁鞭，全部精準對應。'],
+          ['D', false, '順序不符。']
+        ],
+        teacher: '圖文對應題技巧：不要從第一個硬看，先挑特徵最誇張的圖（狼牙槊、月牙戟）進行消去法。',
+        concept: '圖文細節對應。'
+      },
+      {
+        id: 19, ans: 'D',
+        s1: '晏子把越石父從監獄裡救出來了，越石父為什麼反而要跟晏子斷交？',
+        s2: '讀越石父的話：「夫子既已感寤而贖我，是知己；知己而無禮，故不如在縲紲之中。」',
+        s3: '找出晏子「無禮」的具體細節（沒有告辭就先進入室內）。',
+        key: '關鍵：越石父認為晏子既然是他的知己，卻沒有以禮相待。',
+        opts: [
+          ['A', false, '晏子已經出錢贖出他了。'],
+          ['B', false, '越石父明確承認晏子是「知己」。'],
+          ['C', false, '文中未說晏子別有意圖。'],
+          ['D', true, '「知己而無禮」，認為晏子未以君子之禮相待。']
+        ],
+        teacher: '抓住「夫子既已感寤而贖我，是知己；知己而無禮」這一句，就能一眼看破核心原因。',
+        concept: '文言文人物對話推論。',
+        trans: '【官方版語譯】\n越石父原本是齊國的賢人，被綁在監獄中。晏子出門遇到他，便解開自己駕車左邊的馬來贖他，載他一同回家。晏子到了家，沒有告辭就進入室內。過了很久，越石父請求斷交。晏子驚慌地整理衣帽，問他：「我雖然不算仁德，但把您從困境中解救出來，您為什麼這麼快就要求斷交？」越石父說：「君子在不知己的人面前受委屈，在知己面前會伸張。我先前被囚禁，是因為他們不了解我；既然您贖了我，就代表您是我的知己。但您卻用無禮的方式對待我，這還不如被囚禁在監獄中呢！」（出自《史記・管晏列傳》）'
+      },
+      {
+        id: 20, ans: 'D',
+        s1: '把每個選項的「年份、數字、比較方向」逐一帶回圖表核對。',
+        s2: '注意「同酬日怎麼計算」的年份換算（2026 年 2 月 28 日反映的是 2025 年薪資差距）。',
+        s3: '算一算 2024 年（多工作 58 天）：1 月 31 天＋2 月 27 天＝58 天。',
+        key: '關鍵：2024 年女性多工作 58 天，因此 2025 年同酬日是 2 月 27 日（31+27=58）。',
+        opts: [
+          ['A', false, '由右圖可知日本（28.9%）、南韓（29.1%）差距都「高於」臺（15.9%）、美（17.3%）。'],
+          ['B', false, '是多工作 59 天才能追上薪資，不是休假日多 59 天。'],
+          ['C', false, '2020～2025 年間有升有降（2023 年曾降至 15.1%），並非逐漸擴大。'],
+          ['D', true, '2024 年多工作 58 天，換算 2025 年 1/1 起算為 2 月 27 日，完全正確。']
+        ],
+        teacher: '圖表判讀必殺技：先看 X 軸單位與圖例，再拿「31 天（1 月）」做簡單加減法驗證日期。',
+        concept: '圖表數據判讀。'
+      },
+      {
+        id: 21, ans: 'C',
+        s1: '題目要找對文句涵義說明「最不恰當」的一項。',
+        s2: '讀懂「良馬難乘，然可以任重致遠」是在比喻「賢才不易駕馭，卻能擔當大任」。',
+        s3: '把三個貼合比喻的選項打勾，找出講偏的那一個。',
+        key: '關鍵：「負重行遠」是比喻賢才擔當重任，不是「考驗良馬耐力的標準」。',
+        opts: [
+          ['A', false, '「不愛無功之臣」符合人臣價值取決於實質貢獻。'],
+          ['B', false, '「不勝其爵而處其祿」符合德位應相配。'],
+          ['C', true, '這裡重點在於賢才「能擔當大任」，非考驗良馬耐力（本題選不恰當）。'],
+          ['D', false, '「良才難令，然可以致君見尊」符合賢才不易駕馭但能助君成大業。']
+        ],
+        teacher: '文言比喻題：不能只停留在字面（良馬耐力），一定要還原成喻意（賢才能負重任）。',
+        concept: '文言句義與比喻判讀。',
+        trans: '「故雖有賢君，不愛無功之臣……良馬難乘，然可以任重致遠；良才難令，然可以致君見尊。」\n白話翻譯：所以即使有賢明的君主，也不會寵愛沒有功勞的大臣……好馬雖然很難駕馭，但卻可以負重行遠；傑出的人才雖然不易指揮，卻能輔佐君主成就大業，使君主受人尊崇。（出自《墨子・親士》）'
+      },
+      {
+        id: 22, ans: 'D',
+        s1: '〈獨不見〉這首詩表達的是思婦對遠方征夫的什麼情感？',
+        s2: '抓詩中意象：「海燕雙棲」「九月寒砧」「十年征戍」「更教明月照流黃」。',
+        s3: '看四段歌詞哪一段把「明月」寫成了甜蜜相伴，而不是孤單思念。',
+        key: '關鍵：原詩末尾「更教明月照流黃」是以團圓的明月襯托思婦的孤寂，D 歌詞卻寫成「溫柔相伴、好夢正長」。',
+        opts: [
+          ['A', false, '對應「盧家少婦鬱金堂，海燕雙棲玳瑁梁」，襯托孤單，相符。'],
+          ['B', false, '對應「九月寒砧催木葉，十年征戍憶遼陽」，表達思念，相符。'],
+          ['C', false, '對應「白狼河北音書斷，丹鳳城南秋夜長」，寫音訊斷絕與秋夜漫長，相符。'],
+          ['D', true, '原詩是以明月襯托孤寂哀傷，歌詞卻寫成「溫柔相伴」，最不符合。']
+        ],
+        teacher: '古詩賞析訣竅：明月在思鄉／閨怨詩裡常是「反襯（樂景寫哀）」，越明亮越顯得孤單。',
+        concept: '古詩意象與情感賞析。',
+        trans: '【沈佺期〈獨不見〉白話翻譯】\n盧家少婦住在芳香高雅的廳堂裡，雕飾精美的屋梁上有成雙的燕子棲息。九月時節，催促落葉的搗衣聲響起，想起已出征遼陽十年的丈夫。白狼河北已斷絕了書信音訊，丹鳳城南的秋夜格外漫長。思婦為了誰而如此容顏憔悴呢？更令人難過的是，明亮的月光偏偏照進那青綠色的絲綢帷帳中。'
+      },
+      {
+        id: 23, ans: 'A',
+        s1: '比較【甲】高駢〈山亭夏日〉與【乙】楊萬里〈初夏睡起〉的共同點。',
+        s2: '圈出兩首詩點出季節的自然景物：「綠樹陰濃夏日長、滿架薔薇」與「梅子留酸、芭蕉分綠、柳花」。',
+        s3: '仔細核對「炎熱」「人物活動」「聽覺」是否兩首詩「都有」。',
+        key: '關鍵：甲詩有「夏日長」、乙詩有「日長睡起」，但只有【甲】沒有寫人物活動、只有【乙】沒寫炎熱，因此只有 (A)「皆以自然景物點出季節」完全正確。',
+        opts: [
+          ['A', true, '甲（綠樹、薔薇）、乙（梅子、芭蕉、柳花）皆以自然景物點出夏季。'],
+          ['B', false, '甲、乙雖皆有提到「日長」，但兩首詩都未抒發「炎熱」（氛圍皆為清幽閒適）。'],
+          ['C', false, '兩首詩都以視覺描寫為主，未運用聽覺摹寫。'],
+          ['D', false, '只有乙詩出現人物活動（兒童捉柳花），甲詩純寫景色。']
+        ],
+        teacher: '詩歌比較題務必拿筆畫「V / X」表：分別檢查「甲有沒有？乙有沒有？」，千萬別用印象猜！',
+        concept: '古詩比較與感官摹寫。',
+        trans: '【甲】高駢〈山亭夏日〉：綠樹濃蔭覆蓋，夏日的白天格外漫長，樓台的倒影映入池塘。微風吹來，水面波光粼粼，滿架盛開的薔薇花香飄滿整個院落。\n【乙】楊萬里〈初夏睡起〉：吃了梅子後，齒頰間還留著酸味，芭蕉的綠影映照在紗窗上。白天漫長，午睡醒來後慵懶沒有心思，閒閒地看著兒童追逐飄飛的柳花。'
+      },
+      {
+        id: 24, ans: 'D',
+        s1: '這篇文章分析「AI 短劇」暴紅的真正核心原因是什麼？',
+        s2: '找最後一段結論句：「不只是科技的勝利，更是因為算法精準抓住了集體潛意識，滿足了人們的情感與心理需求。」',
+        s3: '刪掉只講一半（低成本／銀髮族）或跟 AI 無關（人間煙火氣）的標題。',
+        key: '關鍵：AI 短劇靠高密度情緒刺激與多巴胺獎勵機制，提供全民共享的情緒快餐。',
+        opts: [
+          ['A', false, '只提到生產成本，未涵蓋心理與情緒需求。'],
+          ['B', false, '長輩只是其中一個例子，全文強調「全年齡層」。'],
+          ['C', false, 'AI 短劇是工業化量產商品，非「真實人生微型縮影」。'],
+          ['D', true, '精準點出「多巴胺、情緒快餐、全民共享」的核心主旨。']
+        ],
+        teacher: '擬標題看「首段開頭＋末段結論」，最不容易被中間的舉例（長輩）誤導。',
+        concept: '文章標題擬定。'
+      },
+      {
+        id: 25, ans: 'A',
+        s1: '哪一位長者對 AI 短劇「最可能缺乏抵抗力」？',
+        s2: '回原文找原因：「因為多巴胺受體減少……加上青春不再、生活重心失落引發的存在焦慮，或是社交圈縮小、親友離世的孤獨感」。',
+        s3: '比對四位長者的生活狀態，誰最符合「生活失落＋孤獨感」？',
+        key: '關鍵：剛退休、過著獨居生活的李伯伯，最容易產生存在焦慮與社交孤獨感。',
+        opts: [
+          ['A', true, '過著獨居生活、剛從職場退休，完全符合「生活重心失落＋孤獨感」。'],
+          ['B', false, '擔任社區志工、與鄰里互動密切，社交圈豐富。'],
+          ['C', false, '愛下廚、每天為家人料理三餐，生活重心穩固且有家庭互動。'],
+          ['D', false, '身體保養有方、習慣運動，生活健康充實。']
+        ],
+        teacher: '細節對應題：先圈出原文「條件詞（生活重心失落、孤獨）」，再去選項找同義情況（剛退休、獨居）。',
+        concept: '文章細節應用判斷。'
+      },
+      {
+        id: 26, ans: 'D',
+        s1: '哪一個情節「最不符合」AI 短劇的特色？',
+        s2: '圈出短劇特色：「高密度情緒衝突」「即時快感」「幾秒安排一次反轉」。',
+        s3: '比一比哪個選項要花很久才能翻身、節奏慢？',
+        key: '關鍵：AI 短劇特色是衝突快、反轉快，本題找「最不符合」。',
+        opts: [
+          ['A', false, '外送員瞬間變首富，節奏快且反轉強烈。'],
+          ['B', false, '遭背叛後立刻復仇，符合爽劇邏輯。'],
+          ['C', false, '當場認親、身分翻轉，符合瞬間反轉。'],
+          ['D', true, '靠長年苦學才圓夢，節奏慢、沒有瞬間反轉，最不符合。']
+        ],
+        teacher: '看清楚題目問的是「最不符合」還是「最符合」，避免寫反！',
+        concept: '閱讀主旨與細節。'
+      },
+      {
+        id: 27, ans: 'D',
+        s1: '畫線的「甲、乙、丙、丁」四個情節，哪一個解讀最正確？',
+        s2: '重點看（丁）：父親過世後，作者填寫新工作緊急聯絡人時，「下意識填上他的資料」。',
+        s3: '刪掉過度負面或與原文相反的解讀（如父親性格固執）。',
+        key: '關鍵：作者下意識填上已逝父親的電話，代表父親依然是他生命中最親近的依靠。',
+        opts: [
+          ['A', false, '（甲）父親想用頭燈照亮孩子，是體貼的關愛，非「分不清工作與家庭」。'],
+          ['B', false, '（乙）反覆塞五百元是父親表達愛與擔心的方式，非性格固執。'],
+          ['C', false, '（丙）文中父子從未有隔閡。'],
+          ['D', true, '下意識填上父親資料，象徵已逝的父親仍是作者內心的依靠。']
+        ],
+        teacher: '散文細節解讀要貼合「全文抒情基調」（溫暖、思念與不捨）。',
+        concept: '散文細節涵義。'
+      },
+      {
+        id: 28, ans: 'A',
+        s1: '這篇〈緊急聯絡人〉是用什麼方法讓讀者感受到深沉的父愛？',
+        s2: '回想文中出現了哪些具體物件：「五百元舊鈔」「頭燈」「硬皮手掌」「透明膠帶」。',
+        s3: '檢查 (B) 是不是旁觀者？(C) 是不是愧疚互動？(D) 有沒有悔恨？',
+        key: '關鍵：透過「舊鈔票、硬皮手掌、頭燈照路、黏貼膠帶」等具體生活細節，刻畫父親無聲而深沉的形象。',
+        opts: [
+          ['A', true, '藉由具體的生活細節，成功刻畫父親無聲而深沉的形象。'],
+          ['B', false, '本文以「第一人稱」的寫作角度，非「旁觀者」角度。'],
+          ['C', false, '文中父子情感互動是內斂、沉默而溫柔的，非「愧疚互動」。'],
+          ['D', false, '本文未採用「今昔對比」，也未提及未能及時盡孝的悔恨。']
+        ],
+        teacher: '辨識寫作手法：先看敘述人稱（我＝第一人稱），再看描寫重點（小動作與物件＝細節刻畫）。',
+        concept: '寫作手法判讀。'
+      },
+      {
+        id: 29, ans: 'B',
+        s1: '哪一個情境最符合「代表性捷思法」？',
+        s2: '抓定義：「根據對象是否符合『典型特徵』，推斷其所屬分類。」',
+        s3: '注意區別：靠「新聞／記憶」＝可得性；靠「最初價格／數字」＝定錨。',
+        key: '關鍵：把「包裝精美、標榜日本專利」當成高品質的典型特徵來分類判斷。',
+        opts: [
+          ['A', false, '因「身邊親友離婚」容易被喚起而焦慮，屬可得性捷思法。'],
+          ['B', true, '以「包裝精美、日本專利」等典型特徵推斷品質，屬代表性捷思法。'],
+          ['C', false, '依據網路評論與親友推薦，非單純快速捷思法。'],
+          ['D', false, '受「限購 10 包」的初始數字影響，屬定錨與調整捷思法。']
+        ],
+        teacher: '心理學定義題解題法：直接拿選項裡的例子去套「關鍵定義詞」，一一配對即可。',
+        concept: '概念定義與情境推論。'
+      },
+      {
+        id: 30, ans: 'A',
+        s1: '空白處後面緊接著說：「能幫助我們快速處理資訊並採取行動，但也可能讓人產生認知偏誤，導致判斷錯誤。」',
+        s2: '這裡同時強調了「好處（快速行動）」與「壞處（判斷錯誤）」。',
+        s3: '找一個同時包含「有利也有弊」意思的詞語。',
+        key: '關鍵：既能幫助快速決策，也可能導致偏誤，正是「雙刃劍」。',
+        opts: [
+          ['A', true, '同時具備正面效益與負面風險，最適合用「雙刃劍」。'],
+          ['B', false, '「催化劑」指加速事情發展，未強調正反兩面。'],
+          ['C', false, '「定心丸」指讓人安心、穩定情緒。'],
+          ['D', false, '「試金石」指考驗優劣或真偽的方法。']
+        ],
+        teacher: '詞語填空題：看到轉折詞「但也可能……」，空格通常是雙面性詞語（雙刃劍／一體兩面）。',
+        concept: '語境詞語填空。'
+      },
+      {
+        id: 31, ans: 'D',
+        s1: '題目問哪一張圖示最符合魚類游動時「減速」的狀態？',
+        s2: '看文中定義：箭頭長短代表「大小」；推力＞阻力會加速，推力＜阻力會「減速」。',
+        s3: '找出圖中「阻力」箭頭比「推力」箭頭更長的那一張。',
+        key: '關鍵：減速時「阻力大於推力」，因此向後的阻力箭頭應比向前的推力箭頭長。',
+        opts: [
+          ['A', false, '推力與阻力相同，屬等速前進。'],
+          ['B', false, '推力大於阻力，屬加速前進。'],
+          ['C', false, '方向標示與減速條件不符。'],
+          ['D', true, '阻力箭頭長於推力箭頭（阻力＞推力），符合減速狀態。']
+        ],
+        teacher: '圖示題看清楚題目給的規則：長短＝大小，方向＝施力方向，直接套「減速＝阻力大」。',
+        concept: '科普圖示判讀。'
+      },
+      {
+        id: 32, ans: 'C',
+        s1: '「重力與浮力、升力」「推力與阻力」這幾組作用力的關係最適合哪個成語？',
+        s2: '它們的方向相反、彼此拉扯抵銷，決定魚的上下或快慢。',
+        s3: '刪掉方向不符的詞（如因果關係、交替出現）。',
+        key: '關鍵：彼此方向相反、互相拉扯與牽制，最適合用「互相牽制」。',
+        opts: [
+          ['A', false, '「互為因果」指甲導致乙、乙又導致甲，不符。'],
+          ['B', false, '「更迭交錯」指輪流交替出現，不符。'],
+          ['C', true, '原文明確寫「相互拉扯」，互相牽制最貼切。'],
+          ['D', false, '「相輔相成」指互相配合輔助，與拉扯抵銷不同。']
+        ],
+        teacher: '找原文關鍵詞：「相互拉扯」＝互相牽制。',
+        concept: '關係配對與詞語運用。'
+      },
+      {
+        id: 33, ans: 'C',
+        s1: '根據科普文章內容，哪一項推論最恰當？',
+        s2: '核對文章最後一段：「當魚游得愈快，阻力就愈大。因此，為了節省能量，提升效率，有些魚會選擇滑翔方式。」',
+        s3: '刪掉把名詞概念講反的選項（如機翼提供推力）。',
+        key: '關鍵：游得愈快阻力愈大，因此就必須產生更大的能量來克服阻力。',
+        opts: [
+          ['A', false, '沒有魚鰾的魚不斷游動是為了增加「升力」，不是浮力。'],
+          ['B', false, '機翼功能是提供「升力」，非推力。'],
+          ['C', true, '符合「游得愈快阻力愈大，需消耗能量克服阻力」。'],
+          ['D', false, '滑翔是為了「節省能量」，非換取最短距離。']
+        ],
+        teacher: '科普文章常考「名詞偷換」（升力 vs. 浮力 vs. 推力），一定要回原文圈出來核對！',
+        concept: '科普文本細節推論。'
+      },
+      {
+        id: 34, ans: 'C',
+        s1: '把四位朋友的話一一與特展海報上的「購票方式／日期／適用對象」核對。',
+        s2: '重點看：早鳥票、週三藝享票、優惠票各自的限制條件。',
+        s3: '只要有一個條件（如購票平台、日期）講錯就刪除。',
+        key: '關鍵：佳含琳只能在週三休假且希望有專人導覽，完全符合「週三藝享票（含深度導覽）」的預購條件。',
+        opts: [
+          ['A', false, '優惠票對象不包含「刷特定銀行信用卡」，屬無中生有。'],
+          ['B', false, '早鳥票早在 2026/01/28 前預購，不能等開展當天現場排隊買。'],
+          ['C', true, '「週三藝享票」符合週三場次與專人導覽需求，且須上網預購。'],
+          ['D', false, '週三藝享票限「奇美博物館官網獨售」，不能在很多網站預購。']
+        ],
+        teacher: '海報判讀題必看小字備註：「獨售／限預購／適用對象／起迄日期」。',
+        concept: '生活海報資訊判讀。'
+      },
+      {
+        id: 35, ans: 'B',
+        s1: '算算「在弘一家四口」每個人最省錢的票種！',
+        s2: '成員：①在弘（臺南市民）②妻子（沒特別身分）③父親（身障手冊）④女兒（臺北讀高中）。',
+        s3: '注意「身障手冊及陪同者一名免票」這個超級省錢規定！',
+        key: '關鍵：父親＋陪同者（妻子）＝免票 2 張；在弘（臺南市民）＋女兒（7～22 歲）＝優惠票 2 張，總共只要買「優惠票 2 張」。',
+        opts: [
+          ['A', false, '少算了女兒的優惠票。'],
+          ['B', true, '父親與陪同者免票；在弘（臺南市民）與女兒（7～22歲）買優惠票，共 2 張最省錢。'],
+          ['C', false, '妻子可作為父親的陪同者免票，不需買全票。'],
+          ['D', false, '同上，多算了票數。']
+        ],
+        teacher: '購票試算題技巧：先用「最便宜的身分（免票）」優先抵扣（父親＋妻子免票），再看剩下的人！',
+        concept: '規則應用與購票試算。'
+      },
+      {
+        id: 36, ans: 'D',
+        s1: '這首新詩〈仲尼回頭〉寫孔子最後一次回頭，他最後看著什麼？',
+        s2: '看詩中三段的回頭對象：第一段（弟子與古柏）→ 第二段（麥穗與流水）→ 第三段（天邊的「仁」字）。',
+        s3: '選項的情感在詩中找不到文字支持，就刪掉！',
+        key: '關鍵：意象要和詩中文字對得上。孔子最後回頭看的是「仁」。',
+        opts: [
+          ['A', false, '古柏是離別時的牽掛，詩中沒寫「期許老當益壯」。'],
+          ['B', false, '麥穗不熟關係到百姓生活，不是感嘆自己。'],
+          ['C', false, '流水指時光與無奈，沒寫國勢衰微。'],
+          ['D', true, '「仁」是他一生掛念、追求的理想，完全符合。']
+        ],
+        teacher: '【解新詩三步驟＋〈仲尼回頭〉三段脈絡】\n解新詩：①人＋動作、重複用詞 ②上下文推意象（聯想可以有，證據不能少）③同一段為相似主題。\n• 第一段：對弟子親友的不捨（師之大愛）。\n• 第二段：民生疾苦、時間流逝（「逝者如斯，不舍晝夜」）。\n• 第三段：仁（二人）、無私奉獻。',
+        concept: '新詩意象與賞析。'
+      },
+      {
+        id: 37, ans: 'B',
+        s1: '「留個寬廣任人行走！」這句詩傳達了什麼樣的心志？',
+        s2: '把「撐天上的那一樣、地上的那一樣，留個寬廣任人行走」轉換成白話：為天下百姓留下安身立命的空間。',
+        s3: '逐一對照四個古文選項的翻譯，找出最符合「利他、庇護蒼生」的那一句。',
+        key: '關鍵：為天下人撐起一片寬廣天地、無私奉獻的心志，最接近杜甫「安得廣廈千萬間，大庇天下寒士俱歡顏」。',
+        opts: [
+          ['A', false, '強調盡心努力、不留遺憾，非「庇護天下人」。'],
+          ['B', true, '渴望庇護天下所有寒士、無私利他，與詩句心志完全相同。'],
+          ['C', false, '講述安貧樂道，非「留個寬廣任人行走」。'],
+          ['D', false, '強調求賢若渴、廣納人才，與詩句不同。']
+        ],
+        teacher: '把詩的抽象字詞「撐天地／留寬廣」抓出來，就是「讓大家都能平安幸福生活」的大愛。',
+        concept: '新詩心志與古文配對。',
+        trans: '【四個選項完整句子翻譯】\n(A)「盡吾志也，而不能至者，可以無悔矣。」\n　翻譯：盡了自己的心力，卻還是未能達到目的，就可以沒有遺憾了。（出自王安石〈遊褒禪山記〉）\n(B)「安得廣廈千萬間，大庇天下寒士俱歡顏。」\n　翻譯：如何才能得到千萬間寬敞的大屋，庇護天下所有貧苦的讀書人，讓他們都露出歡喜的笑容！（出自杜甫〈茅屋為秋風所破歌〉）\n(C)「飯疏食飲水，曲肱而枕之，樂亦在其中矣。」\n　翻譯：吃粗糙的飯菜、喝冷水，彎著手臂當枕頭，樂趣也在這當中啊。（出自《論語・述而》）\n(D)「山不厭高，海不厭深。周公吐哺，天下歸心。」\n　翻譯：山不嫌棄自己高，海不嫌棄自己深；周公為了接待賢士而吐出口中食物，天下人心就都歸附了。（出自曹操〈短歌行〉）'
+      },
+      {
+        id: 38, ans: 'A',
+        s1: '漢武帝為什麼要把鹽鐵從民間自由經營改成「官府統一管理」？',
+        s2: '找原文關鍵句：「因為對外征討匈奴，對內大興土木，導致國庫空虛……更擔心他們以經濟為後盾來造反作亂」。',
+        s3: '歸納「國庫空虛＋怕富商作亂」這兩件事的共同目的。',
+        key: '關鍵：增加財政收入、削弱豪強勢力，本質上都是為了「鞏固中央權力」。',
+        opts: [
+          ['A', true, '解決國庫空虛並防範富商造反，核心目的即鞏固中央權力。'],
+          ['B', false, '非以宣揚國威為主要原因。'],
+          ['C', false, '文中未提及「朝廷亂象」。'],
+          ['D', false, '主要是為了解決國家財政與防亂，並非為了拯救民生疾苦。']
+        ],
+        teacher: '分析歷史制度題：直接從文章找「導致……因此……」的因果句。',
+        concept: '文言歷史因果判讀。'
+      },
+      {
+        id: 39, ans: 'B',
+        s1: '比較表格中「官方論點」與「民間論點」在四個面向的說法。',
+        s2: '一格一格對應漫畫裡的對話泡泡：動機、品質、物價、影響。',
+        s3: '只要某一格講反了，就立刻把該選項刪掉。',
+        key: '關鍵：「論品質」這一欄，官方強調統一管理掌控品質，民間批評官鐵價昂質劣、非牟取暴利。',
+        opts: [
+          ['A', false, '動機欄官方與民間論點配對細節有誤。'],
+          ['B', true, '論品質欄準確對應漫畫中官方「掌控品質」與民間「器用不良、昂劣」的對立。'],
+          ['C', false, '物價欄描述與漫畫內容不符。'],
+          ['D', false, '影響欄未正確對應雙方核心論點。']
+        ],
+        teacher: '圖表論點比較題務必「一格一格」與漫畫泡泡裡的文字核對。',
+        concept: '雙觀點圖表比較。',
+        trans: '【漫畫四面向對話框翻譯與重點擷取】\n1. 論動機\n• 官方代表：「匈奴為患，財用匱乏，鹽鐵官營乃強國之本也。」\n　翻譯：匈奴造成邊患，國家財政短缺，實施鹽鐵官營才是強國的根本。\n　重點：充實國庫、應付邊患（強國之本）。\n• 民間代表：「利之所在，眾之所趨。今官府專之，民何以生？」\n　翻譯：利益所在之處，是眾人追求的目標。如今官府獨占專賣，百姓要怎麼維生？\n　重點：官府奪民利、百姓難以維生。\n\n2. 論品質\n• 官方代表：「鹽鐵設官，檢核其柄，則質量齊一，器用不腐。」\n　翻譯：設置官員管理鹽鐵，掌控品質標準，就能品質統一、器具堅固耐用。\n　重點：官方統一管理、掌控品質。\n• 民間代表：「官鐵價昂，質叩皆下，此物價昂劣。」\n　翻譯：官營鐵器價格昂貴，品質又都低劣。\n　重點：官鐵價昂質劣（反對官營）。\n\n3. 論物價\n• 官方代表：「價由官定，壟斷之禍不興，物價乃平。」\n　翻譯：價格由官府統一訂定，不讓商人壟斷擡價，物價就能平穩。\n　重點：官府定價、穩定物價。\n• 民間代表：「官方奪利，私鑄禁絕，價必騰貴。」\n　翻譯：官府獨占利益、禁止私人鑄造，缺乏競爭下價格一定會暴漲。\n　重點：禁止私鑄、物價必然上漲。\n\n4. 論影響\n• 官方代表：「抑兼併，均貧富，此乃長治久安之道。」\n　翻譯：抑制豪強兼併土地與財富，平均社會貧富，這是國家長久安定的方法。\n　重點：抑制豪強、縮短貧富差距。\n• 民間代表：「鹽鐵私賣，豪強大富；今盡歸官，富商失利，貧者亦無立錐之地。」\n　翻譯：過去民間自由買賣讓豪強致富；如今全歸官府，富商失去利潤，窮人也沒了謀生之地。\n　重點：官府獨占讓商民皆無生路。'
+      },
+      {
+        id: 40, ans: 'C',
+        s1: '這四個短句都省略了主語，哪一句的動作是「李信純」做的？',
+        s2: '回原文找動作發生當下，主人是昏迷還是醒著？愛犬還活著嗎？',
+        s3: '把狗做的動作、太守做的動作刪掉。',
+        key: '關鍵：李信純醒來發現愛犬已死，「（李信純）睹火蹤跡，因而慟哭」。',
+        opts: [
+          ['A', false, '（獵人）遣人縱火爇之。'],
+          ['B', false, '（黑龍）周迴以身灑之。'],
+          ['C', true, '（李信純）睹火蹤跡，因而慟哭，主語是李信純。'],
+          ['D', false, '（太守）即命具棺槨衣衾葬之。']
+        ],
+        teacher: '省略主語題必殺技：在動詞前面括號補上「誰？」，讀一遍就會抓到答案。',
+        concept: '文言省略主語判斷。',
+        trans: '【《搜神記・義犬》白話翻譯】\n孫權時期，李信純養了一隻狗叫黑龍，非常疼愛牠。有一天李信純醉臥草叢中，遇上太守圍獵放火，火勢逼近。黑龍跑到溪邊沾濕身體，反覆跑回主人身邊灑水滅火，最後體力耗盡死在旁邊。李信純醒來看到狗死了、全身毛濕漉漉的，又看到火燒的痕跡，於是痛哭。太守聽說後大受感動，下令備辦棺木衣物厚葬黑龍。'
+      },
+      {
+        id: 41, ans: 'B',
+        s1: '逐一檢查四句文言短句的白話翻譯，找出完全正確的一項。',
+        s2: '特別注意「歸家不及」「恰當順風」「獲免」「豈如犬乎」。',
+        s3: '把意思講反的選項（如「希望」獲免、回到家發現來不及）劃掉。',
+        key: '關鍵：「信純臥處，恰當順風」意思是剛好就在順風處，完全正確。',
+        opts: [
+          ['A', false, '「歸家不及」是來不及回家，因此睡在草叢中，並非回到家了。'],
+          ['B', true, '「恰當順風」＝剛好就位在順風處，翻譯完全正確。'],
+          ['C', false, '「獲免主人大難」是使主人免於大難，並非「希望」而已。'],
+          ['D', false, '「豈如犬乎」是怎麼連狗都不如呢，非像狗一樣。']
+        ],
+        teacher: '「豈……乎」是反詰句，常譯為「難道……嗎／怎麼……呢」。',
+        concept: '文言文句解釋。'
+      },
+      {
+        id: 42, ans: 'A',
+        s1: '根據《搜神記・義犬》全文，哪一個敘述符合原文事實？',
+        s2: '回原文核對：誰疼愛黑龍？太守是不是故意放火？最後是誰下令安葬黑龍？',
+        s3: '把「故意放火」「半途累死」「李信純親手安葬」這三個不符合原文的刪掉。',
+        key: '關鍵：李信純「愛之尤甚，行坐相隨，飲饌之間，皆分與食」，對愛犬疼愛有加。',
+        opts: [
+          ['A', true, '李信純與愛犬形影不離，對牠疼愛有加，完全符合原文。'],
+          ['B', false, '太守是出獵時放火燒荒草，並非故意加害李信純。'],
+          ['C', false, '黑龍是來回奔波沾水救主、體力耗盡而死，非半途累死。'],
+          ['D', false, '原文是「太守」命人具棺槨衣衾葬之，非李信純親手安葬。']
+        ],
+        teacher: '文言細節題一定要核對「動作執行者（是太守安葬，不是李信純）」與「動機（出獵，不是故意害人）」。',
+        concept: '文言文細節判讀。'
+      }
+    ];
+
+    // 依歸納主題精準對應的實戰類題庫（涵蓋全部核心題型）
+    const PRACTICE_BANK = {
+      4: [
+        { q: '下列「 」中的形似字，哪一組讀音完全相同？', opts: ['「畸」形／「崎」嶇', '「撰」寫／「饌」玉', '「悔」恨／「晦」暗', '「裨」益／「俾」使'], ans: 2 },
+        { q: '下列「 」中的字，哪一組讀音不同？', opts: ['「睥」睨／「裨」益', '「瞻」仰／「贍」養', '「躁」動／乾「燥」', '「拙」劣／「茁」壯'], ans: 1 },
+        { q: '「濫『竽』充數」的「竽」字正確讀音為何？', opts: ['ㄩˊ', 'ㄩˋ', 'ㄏㄨˊ', 'ㄍㄢ'], ans: 0 }
+      ],
+      6: [
+        { q: '「日、月、山、水」四字在六書造字原則上屬於哪一類？', opts: ['象形', '指事', '會意', '形聲'], ans: 0 },
+        { q: '下列哪一個字屬於「形聲」字（一半表意、一半表音）？', opts: ['休', '林', '河', '本'], ans: 2 },
+        { q: '「休」字從人從木，表示人靠在樹旁休息，在六書中屬於哪一類？', opts: ['象形', '指事', '會意', '形聲'], ans: 2 }
+      ],
+      7: [
+        { q: '向朋友介紹自己的父親時，下列稱謂何者最恰當？', opts: ['令尊', '家父', '先父（父親健在）', '舍父'], ans: 1 },
+        { q: '詢問對方兄弟近況時，應使用哪一個敬稱？', opts: ['舍弟', '家兄', '賢昆仲', '犬子'], ans: 2 },
+        { q: '收到長輩來信詢問「令媛近況如何？」，對方是在關心誰？', opts: ['自己的女兒', '對方的女兒', '自己的母親', '對方的妹妹'], ans: 1 }
+      ],
+      8: [
+        { q: '下列「 」中的成語，何者使用最恰當？', opts: ['他對這項計畫「興風作浪」，贏得大家讚賞。', '他總是在比賽中「兔死狗烹」，獲得第一名。', '這件事原本平靜，經他一傳竟「不脛而走」。', '比賽快開始了，大家「劍拔弩張」地準備開開心心吃飯。'], ans: 2 },
+        { q: '下列哪一個成語是用來形容「事成之後，曾經出力的人反遭摒棄」？', opts: ['鳥盡弓藏', '不翼而飛', '畫龍點睛', '守株待兔'], ans: 0 },
+        { q: '「我剛放在桌上的錢包竟然『＿＿＿』了！」空格最適合填入？', opts: ['不脛而走', '不翼而飛', '不勞而獲', '不知所措'], ans: 1 }
+      ],
+      9: [
+        { q: '「如『履』薄冰」的「履」字與下列何者意義相同？', opts: ['削足適「履」', '步「履」蹣跚', '「履」仁蹈義', '「履」險如夷'], ans: 3 },
+        { q: '下列「行」字，哪一個意思是「走、行走」？', opts: ['身體力「行」', '「行」萬里路', '品「行」端正', '發「行」書刊'], ans: 1 },
+        { q: '「顧」字在「三顧茅廬」中的意思是？', opts: ['回頭看', '拜訪', '照顧', '顧慮'], ans: 1 }
+      ],
+      12: [
+        { q: '下列句子中，何者用字完全正確？', opts: ['他做事總是競競業業，從不馬虎。', '對這項興趣他情有獨終。', '這份辛苦的工作，他卻甘之如貽。', '面對不公，眾人怒不可遏。'], ans: 3 },
+        { q: '下列哪一個成語有錯別字？', opts: ['再接再厲', '按部就班', '不可思義', '名列前茅'], ans: 2 },
+        { q: '「＿＿＿＿」形容非常謹慎小心，不敢鬆懈，正確寫法是？', opts: ['兢兢業業', '競競業業', '精精業業', '京京業業'], ans: 0 }
+      ],
+      14: [
+        { q: '下列文句中，「分號（；）」使用最恰當的是哪一項？', opts: ['他喜歡吃水果；例如蘋果、香蕉。', '山有山的雄偉；水有水的柔美。', '老師提醒我們；考試要細心。', '他昨天買了書；就回家了。'], ans: 1 },
+        { q: '「成功沒有捷徑□□唯有多練習才能進步。」空格中最適合填入哪個標點符號？', opts: ['；', '：', '！', '？'], ans: 1 },
+        { q: '句內已經使用逗號，且前後兩半句結構相似、彼此並列時，中間應該使用哪種標點符號？', opts: ['頓號（、）', '冒號（：）', '分號（；）', '問號（？）'], ans: 2 }
+      ],
+      22: [
+        { q: '李白〈春夜洛城聞笛〉：「此夜曲中聞折柳，何人不起故園情？」詩句中的「折柳」表達何種情感？', opts: ['歡慶團圓', '思鄉與離別之情', '歸隱山林之志', '壯志未酬的憤懣'], ans: 1 },
+        { q: '王維〈九月九日憶山東兄弟〉：「每逢佳節倍思親」，此句情感與下列何者最相近？', opts: ['兩個黃鸝鳴翠柳，一行白鷺上青天', '舉頭望明月，低頭思故鄉', '白日依山盡，黃河入海流', '勸君更盡一杯酒，西出陽關無故人'], ans: 1 },
+        { q: '孟浩然〈宿建德江〉：「野曠天低樹，江清月近人。」這兩句主要烘托出怎樣的氛圍？', opts: ['熱鬧喧囂', '雄偉壯闊', '孤寂清幽', '喜悅祥和'], ans: 2 }
+      ],
+      23: [
+        { q: '比較「接天蓮葉無窮碧，映日荷花別樣紅」與「梅子留酸軟齒牙，芭蕉分綠與窗紗」，兩首詩皆描寫哪個季節？', opts: ['春季', '夏季', '秋季', '冬季'], ans: 1 },
+        { q: '下列哪一句詩同時運用了「視覺」與「聽覺」摹寫？', opts: ['綠樹陰濃夏日長', '明月松間照，清泉石上流', '舉頭望明月', '兒童急走追黃蝶'], ans: 1 },
+        { q: '比較「孤舟簑笠翁，獨釣寒江雪」與「綠樹村邊合，青山郭外斜」，前者氛圍偏向？', opts: ['孤寂清冷', '熱鬧歡快', '生機勃勃', '富麗堂皇'], ans: 0 }
+      ],
+      37: [
+        { q: '「先天下之憂而憂，後天下之樂而樂」所展現的心志，與下列何者最相近？', opts: ['安得廣廈千萬間，大庇天下寒士俱歡顏', '採菊東籬下，悠然見南山', '飯疏食飲水，曲肱而枕之', '少小離家老大回'], ans: 0 },
+        { q: '陶淵明「不為五斗米折腰」表現了哪一種人生態度？', opts: ['貪圖富貴', '安貧樂道、不媚世俗', '爭權奪利', '急功近利'], ans: 1 },
+        { q: '「春蠶到死絲方盡，蠟炬成灰淚始乾」常被用來比喻哪一種精神？', opts: ['無私奉獻、死而後已', '及時行樂', '孤芳自賞', '憤世嫉俗'], ans: 0 }
+      ],
+      40: [
+        { q: '「（　）見漁人，乃大驚，問所從來。」根據〈桃花源記〉，括號中省略的主語是誰？', opts: ['漁人', '桃花源中人', '太守', '劉子驥'], ans: 1 },
+        { q: '「見犬已死，過身毛溼，甚訝其事。」這句話省略的主語是誰？', opts: ['黑龍', '太守', '李信純', '獵人'], ans: 2 },
+        { q: '「（　）遂出門，復至草中，不見其處。」省略主語與前句「漁人甚異之」相同的是誰？', opts: ['太守', '漁人', '村人', '劉子驥'], ans: 1 }
+      ]
+    };
+
+    // 依歸納主題精準回傳類題（確保每一題都與 TOPICS[qId] 相關）
+    function getPracticeItems(qId) {
+      if (PRACTICE_BANK[qId]) return PRACTICE_BANK[qId];
+      const topic = TOPICS[qId] || '閱讀理解';
+
+      if (topic.includes('圖表') || topic.includes('海報') || topic.includes('試算') || topic.includes('雙則資料')) {
+        return [
+          { q: `【${topic}】某展票價：全票 300 元、學生票 200 元、6 歲以下免票。爸媽帶 12 歲國小生與 5 歲幼童去參觀，最少需花多少元？`, opts: ['600 元', '800 元', '900 元', '1,000 元'], ans: 1 },
+          { q: `【${topic}】閱讀兩則資料：甲資料指「網購極便利」，乙資料指「須防範個資外洩」。兩者合併最適合得出何種結論？`, opts: ['網購毫無風險', '應全面禁止網購', '享受便利時也需強化資安防護', '網購一定比實體貴'], ans: 2 },
+          { q: `【${topic}】若某商品標示「早鳥預購限 1/31 前，現場購票不適用折扣」，下列哪位民眾說法正確？`, opts: ['我 2/1 去現場排隊也能享早鳥價。', '只要 1/25 線上預購就能享有早鳥優惠。', '早鳥票永遠不會截止。', '現場買票比早鳥更便宜。'], ans: 1 }
+        ];
+      }
+      if (topic.includes('標題') || topic.includes('主旨') || topic.includes('填空')) {
+        return [
+          { q: `【${topic}】「老屋修復後結合書店與展演空間，讓歷史與現代生活重新對話。」最適合的標題是？`, opts: ['書店經營虧損連連', '老屋再生：歷史與文化的共融', '如何蓋出最高的大樓', '現代建築的缺點'], ans: 1 },
+          { q: `【${topic}】「科技帶來了極大的便利，＿＿＿也讓人容易陷入沉迷與焦慮。」空格最適合填入哪個連接詞？`, opts: ['因為', '所以', '然而', '而且'], ans: 2 },
+          { q: `【${topic}】閱讀短文：「真正的勇敢不是沒有恐懼，而是帶著恐懼依然前行。」這句話的主旨最接近？`, opts: ['勇敢的人從不害怕', '克服內心恐懼採取行動才是勇敢', '遇到危險應該立刻逃跑', '恐懼會讓人變得聰明'], ans: 1 }
+        ];
+      }
+      if (topic.includes('科普') || topic.includes('關係') || topic.includes('圖文')) {
+        return [
+          { q: `【${topic}】物體在水中「等速直線前進」時，推力與阻力的關係為何？`, opts: ['推力大於阻力', '推力小於阻力', '推力等於阻力', '沒有阻力'], ans: 2 },
+          { q: `【${topic}】兩股力量方向相反、彼此拉扯抵銷，最適合用哪一個詞語形容？`, opts: ['互為因果', '互相牽制', '相輔相成', '更迭交錯'], ans: 1 },
+          { q: `【${topic}】魚類游得愈快，水流產生的阻力就愈大，為了省力，許多魚類會採取哪種方式前進？`, opts: ['原地打轉', '倒退游動', '滑翔前進', '跳出水面'], ans: 2 }
+        ];
+      }
+      if (topic.includes('詞語')) {
+        return [
+          { q: `【${topic}】下列「 」中的詞語，何者使用最恰當？`, opts: ['他成績優異，真是令人「側目」。', '大家「效尤」他的好榜樣。', '雙方意見「扞格」，難以達成共識。', '這次成功要「歸咎」於大家的努力。'], ans: 2 },
+          { q: `【${topic}】哪一個詞語同時具有「有利也有弊」的雙面涵義？`, opts: ['雙刃劍', '定心丸', '催化劑', '避風港'], ans: 0 },
+          { q: `【${topic}】下列哪一個詞語含有「貶義（負面評價）」？`, opts: ['效法', '歸功', '歸咎', '矚目'], ans: 2 }
+        ];
+      }
+      if (topic.includes('文言') || topic.includes('古詩') || topic.includes('新詩')) {
+        return [
+          { q: `【${topic}】「學而時習之，不亦說乎？」句中的「說」字意思是？`, opts: ['說話', '悅（喜悅）', '勸說', '說明'], ans: 1 },
+          { q: `【${topic}】「溫故而知新，可以為師矣。」這句話強調什麼學習態度？`, opts: ['死記硬背', '複習舊知並領悟新知', '只讀新書', '放棄思考'], ans: 1 },
+          { q: `【${topic}】「歲寒，然後知松柏之後凋也。」以松柏比喻君子的什麼特質？`, opts: ['高大威猛', '堅忍不拔、守節不變', '柔順溫和', '孤芳自賞'], ans: 1 }
+        ];
+      }
+      return [
+        { q: `【${topic}】「父親總是默默把最大塊的肉夾進我碗裡，自己只夾青菜。」作者藉由此細節想表達什麼？`, opts: ['父親不愛吃肉', '父親深沉而無聲的關愛', '家裡青菜太多', '父親對孩子很嚴厲'], ans: 1 },
+        { q: `【${topic}】下列哪一句話屬於「透過具體生活細節」刻畫人物形象？`, opts: ['他是一個非常善良的人。', '他總在雨天悄悄把唯一一把傘塞進我手中。', '他每天都很開心。', '他是我的好朋友。'], ans: 1 },
+        { q: `【${topic}】文章寫「他緊握雙手，低頭不語，淚水卻悄悄滑落。」主要表現人物何種心情？`, opts: ['興奮雀躍', '壓抑而難過', '生氣怒吼', '漠不關心'], ans: 1 }
+      ];
+    }
+
+    // 計分公式
+    function calcScores() {
+      const d = doneSet.size;
+      const g = completedGroups.size;
+      let baseScore = 0;
+      let extraScore = 0;
+      if (d < 4) {
+        baseScore = d * 15;
+      } else {
+        baseScore = 60;
+        extraScore = (d - 4) * 5;
+      }
+      const pracScore = g * 5;
+      return {
+        done: d,
+        groups: g,
+        baseScore,
+        extraScore,
+        pracScore,
+        total: baseScore + extraScore + pracScore
+      };
+    }
+
+    // 更新頂部記分板
+    function updateHUD() {
+      const s = calcScores();
+      el('stat-done').textContent = s.done;
+      el('stat-groups').textContent = s.groups;
+      el('stat-score').textContent = s.total;
+      const badge = el('unlock-badge');
+      if (s.done >= 4) {
+        badge.textContent = '🎉 已達標 60 分・類題已解鎖';
+        badge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-900/80 border border-emerald-500/50 text-emerald-200 font-bold';
+      } else {
+        badge.textContent = `還差 ${4 - s.done} 題解鎖類題`;
+        badge.className = 'px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 font-bold';
+      }
+    }
+
+    // 渲染第一關 42 題大圓圈網格
+    function renderGrid() {
+      const grid = el('question-grid');
+      grid.innerHTML = '';
+      QUESTIONS.forEach(q => {
+        const btn = document.createElement('button');
+        btn.className = `q-btn ${doneSet.has(q.id) ? 'done' : ''}`;
+        btn.innerHTML = `<span class="q-num">${q.id}</span><span class="q-topic">${TOPICS[q.id] || ''}</span>`;
+        btn.addEventListener('click', () => openQuestion(q.id));
+        grid.appendChild(btn);
+      });
+    }
+
+    // 打開單題詳解 Modal
+    function openQuestion(qId) {
+      const q = QUESTIONS.find(x => x.id === qId);
+      if (!q) return;
+      currentQId = qId;
+      ansVisible = true;
+      el('m-title').textContent = `第 ${q.id} 題`;
+      el('m-topic').textContent = TOPICS[q.id] || '';
+      el('m-s1').textContent = q.s1;
+      el('m-s2').textContent = q.s2;
+      el('m-s3').textContent = q.s3;
+      el('m-ans').textContent = `標準答案：${q.ans}`;
+      el('m-key').textContent = q.key;
+      el('m-opts').innerHTML = q.opts.map(([lbl, ok, txt]) =>
+        `<div><strong class="${ok ? 'text-emerald-300' : 'text-rose-300'}">${lbl} ${ok ? '○' : '×'}</strong> ${txt}</div>`
+      ).join('');
+      el('m-teacher').textContent = q.teacher;
+      el('m-concept').textContent = q.concept;
+
+      if (q.trans) {
+        el('m-trans-wrap').classList.remove('hidden');
+        el('m-trans').textContent = q.trans;
+      } else {
+        el('m-trans-wrap').classList.add('hidden');
+      }
+
+      el('ans-section').classList.remove('hidden');
+      el('btn-toggle-ans').textContent = '隱藏答案';
+      syncDoneButton();
+      el('q-modal').classList.add('open');
+    }
+
+    function syncDoneButton() {
+      const btn = el('btn-mark-done');
+      if (doneSet.has(currentQId)) {
+        btn.textContent = '✓ 已完成訂正（點此取消）';
+        btn.classList.add('completed');
+      } else {
+        btn.textContent = '我已訂正並吃掉這顆豆子';
+        btn.classList.remove('completed');
+      }
+    }
+
+    // 切換分頁
+    function switchTab(stage) {
+      if (stage === 1) {
+        el('tab-stage1').classList.add('active');
+        el('tab-stage2').classList.remove('active');
+        el('view-stage1').classList.remove('hidden');
+        el('view-stage2').classList.add('hidden');
+      } else {
+        el('tab-stage2').classList.add('active');
+        el('tab-stage1').classList.remove('active');
+        el('view-stage2').classList.remove('hidden');
+        el('view-stage1').classList.add('hidden');
+        renderPracticeView();
+      }
+    }
+
+    // 渲染第二關類題演練
+    function renderPracticeView() {
+      if (doneSet.size < 4) {
+        el('practice-locked').classList.remove('hidden');
+        el('practice-content').classList.add('hidden');
+        return;
+      }
+      el('practice-locked').classList.add('hidden');
+      el('practice-content').classList.remove('hidden');
+      const targetId = currentPracQId || Array.from(doneSet)[0] || 1;
+      currentPracQId = targetId;
+      const items = getPracticeItems(targetId);
+      el('prac-title').textContent = `第 ${targetId} 題專屬類題（${TOPICS[targetId] || ''}）`;
+      el('prac-status').textContent = completedGroups.has(targetId) ? '✓ 本組已完成 (+5分)' : '作答完 3 題 +5 分';
+
+      const list = el('prac-list');
+      list.innerHTML = '';
+      items.forEach((item, idx) => {
+        const key = `${targetId}-${idx}`;
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl bg-slate-900/90 border border-slate-700 p-4 space-y-2.5';
+        const optsHtml = item.opts.map((opt, oi) =>
+          `<button data-key="${key}" data-oi="${oi}" data-ans="${item.ans}" class="prac-opt w-full text-left px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm text-slate-100 transition cursor-pointer">
+            ${String.fromCharCode(65 + oi)}. ${opt}
+          </button>`
+        ).join('');
+        card.innerHTML = `
+          <div class="text-sm font-bold text-slate-100 leading-relaxed">Q${idx + 1}. ${item.q}</div>
+          <div class="space-y-2">${optsHtml}</div>
+          <div id="fb-${key}" class="text-xs font-bold min-h-[18px]"></div>
+        `;
+        list.appendChild(card);
+      });
+
+      list.querySelectorAll('.prac-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.key;
+          const oi = Number(btn.dataset.oi);
+          const ans = Number(btn.dataset.ans);
+          const fb = el(`fb-${key}`);
+          answeredKeys.add(key);
+          if (oi === ans) {
+            btn.className = 'prac-opt w-full text-left px-3.5 py-2 rounded-xl bg-emerald-800/80 border border-emerald-400 text-sm text-white font-bold';
+            fb.textContent = '✓ 答對了！觀念非常清楚！';
+            fb.className = 'text-xs font-bold text-emerald-300';
+          } else {
+            btn.className = 'prac-opt w-full text-left px-3.5 py-2 rounded-xl bg-rose-900/80 border border-rose-400 text-sm text-white';
+            fb.textContent = `× 再想一想喔，正解是 ${String.fromCharCode(65 + ans)}。`;
+            fb.className = 'text-xs font-bold text-rose-300';
+          }
+          const allDone = items.every((_, i) => answeredKeys.has(`${targetId}-${i}`));
+          if (allDone) {
+            completedGroups.add(targetId);
+            el('prac-status').textContent = '✓ 本組已完成 (+5分)';
+            updateHUD();
+          }
+        });
+      });
+    }
+
+    // 成績結算 Modal
+    function openSettle() {
+      const s = calcScores();
+      el('settle-total').textContent = `${s.total} 分`;
+      el('settle-base').textContent = `${s.baseScore} 分`;
+      el('settle-extra').textContent = `${s.extraScore} 分`;
+      el('settle-prac').textContent = `${s.pracScore} 分`;
+      el('settle-done-list').textContent = s.done ? Array.from(doneSet).sort((a, b) => a - b).join('、') : '尚未訂正';
+      el('settle-group-list').textContent = s.groups ? Array.from(completedGroups).sort((a, b) => a - b).map(id => `第${id}題`).join('、') : '尚未完成';
+      const badge = el('settle-badge');
+      if (s.total >= 60) {
+        badge.textContent = '🎉 達標過關！做得非常好！';
+        badge.className = 'inline-block mt-2 px-3 py-0.5 rounded-full text-xs font-bold bg-emerald-900/80 text-emerald-200';
+      } else {
+        badge.textContent = '加油！訂正滿 4 題即達標 60 分';
+        badge.className = 'inline-block mt-2 px-3 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300';
+      }
+      el('settle-modal').classList.add('open');
+    }
+
+    // 事件綁定
+    el('tab-stage1').addEventListener('click', () => switchTab(1));
+    el('tab-stage2').addEventListener('click', () => switchTab(2));
+    el('btn-back-stage1').addEventListener('click', () => switchTab(1));
+    el('btn-close-q').addEventListener('click', () => el('q-modal').classList.remove('open'));
+    el('q-modal').addEventListener('click', (e) => {
+      if (e.target === el('q-modal')) el('q-modal').classList.remove('open');
+    });
+    el('btn-toggle-ans').addEventListener('click', () => {
+      ansVisible = !ansVisible;
+      el('ans-section').classList.toggle('hidden', !ansVisible);
+      el('btn-toggle-ans').textContent = ansVisible ? '隱藏答案' : '顯示答案';
+    });
+    el('btn-mark-done').addEventListener('click', () => {
+      if (doneSet.has(currentQId)) doneSet.delete(currentQId);
+      else doneSet.add(currentQId);
+      syncDoneButton();
+      updateHUD();
+      renderGrid();
+    });
+    el('btn-go-practice').addEventListener('click', () => {
+      currentPracQId = currentQId;
+      el('q-modal').classList.remove('open');
+      switchTab(2);
+    });
+    el('btn-open-settle').addEventListener('click', openSettle);
+    el('btn-close-settle').addEventListener('click', () => el('settle-modal').classList.remove('open'));
+    el('btn-settle-ok').addEventListener('click', () => el('settle-modal').classList.remove('open'));
+    el('btn-reset-all').addEventListener('click', () => {
+      doneSet.clear();
+      answeredKeys.clear();
+      completedGroups.clear();
+      updateHUD();
+      renderGrid();
+      el('settle-modal').classList.remove('open');
+      switchTab(1);
+    });
+
+    // 初始化
+    renderGrid();
+    updateHUD();
+  </script>
+</body>
+</html>
